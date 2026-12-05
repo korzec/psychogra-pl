@@ -1,0 +1,22 @@
+name: Validate DWA vhost
+on:
+  pull_request:
+    paths:
+      - deploy/**
+      - .github/workflows/deploy-dwa-vhost.yml
+      - .github/workflows/validate-dwa-vhost.yml
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Validate shell syntax
+        run: |
+          bash -n deploy/deploy-dwa-ci.sh
+          sh -n deploy/deploy-dwa-host.sh
+      - name: Check hostnames, certificate and scoped sudoers rules
+        run: python3 deploy/test-dwa-vhost.py
