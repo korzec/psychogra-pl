@@ -8,4 +8,4 @@ almalinux ALL=(root) NOPASSWD: /usr/bin/install -m 644 /projects/dwa-vhosts/psyc
 almalinux ALL=(root) NOPASSWD: /usr/bin/rm -f /etc/nginx/conf.d/psychogra.conf
 almalinux ALL=(root) NOPASSWD: /usr/bin/test -s /etc/letsencrypt/live/psychogra.pl/fullchain.pem
 almalinux ALL=(root) NOPASSWD: /usr/bin/test -s /etc/letsencrypt/live/psychogra.pl/privkey.pem
-almalinux ALL=(root) NOPASSWD: /usr/bin/certbot certonly --non-interactive --agree-tos --webroot --webroot-path /var/www/html --cert-name psychogra.pl --domain psychogra.pl --domain psychogra.w.korzec-it.pl --keep-until-expiring --deploy-hook /usr/bin/systemctl\ reload\ nginx
+almalinux ALL=(root) NOPASSWD: /usr/bin/certbot certonly --non-interactive --agree-tos --webroot --webroot-path /var/www/html --cert-name psychogra.pl --domain psychogra.pl --domain www.psychogra.pl --domain psychogra.w.korzec-it.pl --keep-until-expiring --deploy-hook /usr/bin/systemctl\ reload\ nginx

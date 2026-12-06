@@ -5,7 +5,7 @@ APP_DIR=/projects/dwa-vhosts/psychogra
 DEPLOY_DIR="$APP_DIR/deploy"
 site=psychogra
 canonical=psychogra.pl
-www=
+www=www.psychogra.pl
 alias=psychogra.w.korzec-it.pl
 cert_name="${canonical:-$alias}"
 FINAL_SOURCE="$DEPLOY_DIR/nginx-$site.host.conf"
@@ -85,7 +85,7 @@ sudo -n /usr/bin/install -m 644 "$source" "$NGINX_CONFIG"
 sudo -n /usr/sbin/nginx -t
 sudo -n /usr/bin/systemctl reload-or-restart nginx
 
-# Issue one certificate for the canonical domain and the retained DWA alias.
+# Issue one certificate for the canonical domain, www and the retained DWA alias.
 if [ -n "$canonical" ]; then
   if [ -n "$www" ]; then
     sudo -n /usr/bin/certbot certonly --non-interactive --agree-tos --webroot \
