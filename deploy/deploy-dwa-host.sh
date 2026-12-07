@@ -108,7 +108,7 @@ sudo -n /usr/bin/install -m 644 "$FINAL_SOURCE" "$NGINX_CONFIG"
 sudo -n /usr/sbin/nginx -t
 sudo -n /usr/bin/systemctl reload-or-restart nginx
 
-for host in "$alias" "$canonical" "$www"; do
+for host in "$canonical" "$www"; do
   [ -n "$host" ] || continue
   if ! html="$(curl --noproxy '*' --fail --silent --show-error --max-time 20 \
     --resolve "$host:443:127.0.0.1" "https://$host/")"; then
@@ -118,4 +118,17 @@ for host in "$alias" "$canonical" "$www"; do
   fi
   printf '%s' "$html" | grep -qi '<html' || { log "Unexpected upstream response for $host"; exit 1; }
 done
-log 'HTTPS checks passed for all configured DWA static site hostnames.'
+
+# The old compatibility alias can be covered by another wildcard vhost. It is
+# best-effort; the requested public names above remain the deployment gate.
+if [ -n "$alias" ]; then
+  if ! html="$(curl --noproxy '*' --fail --silent --show-error --max-time 20 \
+    --resolve "$alias:443:127.0.0.1" "https://$alias/")"; then
+    log "Compatibility alias check failed for $alias; canonical and www checks passed."
+  elif ! printf '%s' "$html" | grep -qi '<html'; then
+    log "Compatibility alias returned unexpected content: $alias"
+  else
+    log "Compatibility alias check passed: $alias"
+  fi
+fi
+log 'HTTPS checks passed for psychogra.pl and www.psychogra.pl.'
