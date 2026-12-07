@@ -4,8 +4,8 @@ set -euo pipefail
 
 : "${SERVER_HOST:?Set SERVER_HOST}"
 : "${SERVER_USER:?Set SERVER_USER}"
-: "${SERVER_SSH_PRIVATE_KEY:?Set the SERVER_SSH_PRIVATE_KEY Actions secret}"
-: "${SERVER_SSH_KNOWN_HOSTS:?Set SERVER_SSH_KNOWN_HOSTS to the verified DWA host key line}"
+: "${SSH_KEY:?Set the SSH_KEY Actions secret}"
+: "${SSH_KNOWN_HOSTS:?Set SSH_KNOWN_HOSTS to the verified DWA host key line}"
 SERVER_SSH_PORT="${SERVER_SSH_PORT:-22}"
 SERVER_APP_DIR=/projects/dwa-vhosts/psychogra
 remote="${SERVER_USER}@${SERVER_HOST}"
@@ -26,9 +26,9 @@ cleanup() {
 trap cleanup EXIT
 
 install -m 600 /dev/null "$ssh_key"
-printf '%s\n' "$SERVER_SSH_PRIVATE_KEY" > "$ssh_key"
+printf '%s\n' "$SSH_KEY" > "$ssh_key"
 install -m 600 /dev/null "$trusted_known_hosts"
-printf '%s\n' "$SERVER_SSH_KNOWN_HOSTS" > "$trusted_known_hosts"
+printf '%s\n' "$SSH_KNOWN_HOSTS" > "$trusted_known_hosts"
 ssh-keyscan -T 10 -p "$SERVER_SSH_PORT" -t ed25519,ecdsa,rsa \
   "$SERVER_HOST" 2>/dev/null > "$scanned_host_keys"
 python3 - "$trusted_known_hosts" "$scanned_host_keys" "$known_hosts" \
@@ -51,8 +51,8 @@ matches = {
     and (fields[1], fields[2]) in trusted_keys
 }
 if not matches:
-    print('No scanned DWA host key matches SERVER_SSH_KNOWN_HOSTS.', file=sys.stderr)
-    print('Update that secret with the verified key line for the configured SSH server.', file=sys.stderr)
+    print('No scanned DWA host key matches SSH_KNOWN_HOSTS.', file=sys.stderr)
+    print('Update SSH_KNOWN_HOSTS with the verified key line for the configured SSH server.', file=sys.stderr)
     sys.exit(1)
 
 with Path(output_path).open('w') as known_hosts_file:
@@ -66,7 +66,11 @@ ssh_options=(-p "$SERVER_SSH_PORT" -i "$ssh_key" -o BatchMode=yes -o IdentitiesO
   -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$known_hosts")
 scp_options=(-P "$SERVER_SSH_PORT" -i "$ssh_key" -o BatchMode=yes -o IdentitiesOnly=yes \
   -o StrictHostKeyChecking=yes -o "UserKnownHostsFile=$known_hosts")
-ssh "${ssh_options[@]}" "$remote" "test -d '$SERVER_APP_DIR/deploy' && test -w '$SERVER_APP_DIR/deploy'"
+if ! ssh "${ssh_options[@]}" "$remote" \
+  "umask 077; mkdir -p '$SERVER_APP_DIR/deploy' && test -d '$SERVER_APP_DIR/deploy' && test -w '$SERVER_APP_DIR/deploy'"; then
+  echo "Cannot create or write $SERVER_APP_DIR/deploy as $SERVER_USER." >&2
+  exit 1
+fi
 scp "${scp_options[@]}" deploy/nginx-psychogra.host.conf deploy/nginx-psychogra.host-bootstrap.conf deploy/deploy-dwa-host.sh "$remote:$SERVER_APP_DIR/deploy/"
 printf -v remote_command 'sh %q' "$SERVER_APP_DIR/deploy/deploy-dwa-host.sh"
 ssh "${ssh_options[@]}" "$remote" "$remote_command"
